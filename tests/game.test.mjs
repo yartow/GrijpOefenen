@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { imagePath } from '../cards.js';
-import { OBJECTS, createDeck, answer, explain, isValid, newGame, guess, isGameOver, average, countsForRecord } from '../game.js';
+import { OBJECTS, createDeck, answer, explain, isValid, newGame, guess, isGameOver, average, countsForRecord, recordKey, randomLayout, extent, BOARD } from '../game.js';
 
 const [HART, BLAD, VIS, STER, MAAN] = OBJECTS.map((_, i) => i);
 const card = (a, ca, b, cb) => ({ items: [{ obj: a, color: ca }, { obj: b, color: cb }] });
@@ -71,4 +71,27 @@ test('de service worker en img/README kennen dezelfde 25 bestandsnamen', () => {
   assert.deepEqual(list('NAMES').flatMap((n) => list('COLORS').map((c) => `img/${n}-${c}.png`)), expected);
   const readme = readFileSync(new URL('../img/README.md', import.meta.url), 'utf8');
   for (const file of expected) assert.ok(readme.includes(file.slice(4)), file);
+});
+
+test('gevarieerde kaart: binnen het vlak en zonder overlap', () => {
+  const rng = seeded(3);
+  for (let n = 0; n < 5000; n++) {
+    const [p, q] = randomLayout(rng);
+    for (const o of [p, q]) {
+      const half = extent(o) / 2;
+      assert.ok(o.x - half >= -1e-9 && o.x + half <= BOARD.width + 1e-9);
+      assert.ok(o.y - half >= -1e-9 && o.y + half <= BOARD.height + 1e-9);
+    }
+    const gap = (extent(p) + extent(q)) / 2;
+    assert.ok(Math.abs(p.x - q.x) >= gap || Math.abs(p.y - q.y) >= gap);
+  }
+});
+
+test('layout alleen bij Kaart variëren, vast per seed, eigen record', () => {
+  const hard = { shuffleButtons: true, varyCard: true };
+  assert.ok(newGame(5, seeded(), hard).deck.every((c) => c.layout.length === 2));
+  assert.ok(newGame(5, seeded()).deck.every((c) => !c.layout));
+  assert.deepEqual(newGame(5, seeded(4), hard), newGame(5, seeded(4), hard));
+  assert.equal(recordKey(newGame(20, seeded())), '20'); // oude records blijven geldig
+  assert.notEqual(recordKey(newGame(20, seeded(), hard)), '20');
 });

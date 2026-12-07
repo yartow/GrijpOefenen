@@ -40,5 +40,12 @@ Er is altijd precies één goed antwoord.
 - Een record telt alleen bij hooguit 10% fouten.
 - Met **❚❚** pauzeer je.
 
+## Moeilijkheid
+Via ⚙︎, beide standaard aan en geldig vanaf het volgende spel:
+- **Knoppen husselen:** bij elke kaart staan de voorwerpen in een andere volgorde.
+- **Kaart variëren:** de voorwerpen op de kaart krijgen een andere plek, grootte en draaiing.
+
+Elke combinatie heeft een eigen record.
+
 ## Tip
 Kijk eerst of er iets in de eigen kleur staat. Zo niet, streep dan in gedachten de twee vormen en de twee kleuren weg.

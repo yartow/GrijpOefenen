@@ -1,4 +1,4 @@
-import { OBJECTS, newGame, guess, answer, explain, describe, isGameOver, average, countsForRecord } from './game.js';
+import { OBJECTS, newGame, guess, answer, explain, describe, isGameOver, average, countsForRecord, recordKey, shuffle } from './game.js';
 import { objectSVG, cardSVG, cardLabel, loadImages } from './cards.js';
 
 const STATE_KEY = 'grijp.state.v1';
@@ -13,10 +13,10 @@ const save = (key, value) => {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* privémodus */ }
 };
 
-const settings = { length: 20, explain: true, ...load(SETTINGS_KEY) };
+const settings = { length: 20, explain: true, shuffleButtons: true, varyCard: true, ...load(SETTINGS_KEY) };
 
-const fresh = () => newGame(settings.length);
-const valid = (s) => s && Array.isArray(s.deck) && Array.isArray(s.times) && Number.isFinite(s.cardMs);
+const fresh = () => newGame(settings.length, Math.random, settings);
+const valid = (s) => s && typeof s.varyCard === 'boolean' && Array.isArray(s.deck) && Array.isArray(s.times) && Number.isFinite(s.cardMs);
 
 let game = load(STATE_KEY);
 if (!valid(game)) game = fresh();
@@ -63,10 +63,19 @@ function render() {
   renderStats();
 }
 
+const button = (obj) => $('objects').querySelector(`[data-obj="${obj}"]`);
+
+// Zoals op tafel: de voorwerpen liggen niet steeds op dezelfde plek.
+function arrangeButtons() {
+  const order = OBJECTS.map((_, i) => i);
+  $('objects').append(...(game.shuffleButtons ? shuffle(order) : order).map(button));
+}
+
 function next() {
   clearTimeout(nextTimer);
   busy = false;
   lastTick = performance.now();
+  arrangeButtons();
   render();
   if (isGameOver(game)) showEnd();
 }
@@ -82,15 +91,14 @@ function onObject(obj) {
   busy = true;
   renderStats();
 
-  const buttons = $('objects').children;
-  buttons[answer(card)].classList.add('good');
+  button(answer(card)).classList.add('good');
   $('card').className = `card ${result.ok ? 'good' : 'bad'}`;
   if (result.ok) {
     buzz(20);
     toast(`Goed! ${seconds(ms)}`, 'good');
   } else {
     buzz(120);
-    buttons[obj].classList.add('bad');
+    button(obj).classList.add('bad');
     toast(settings.explain ? `<strong>Fout</strong><br>${explain(card)}` : '<strong>Fout</strong>', 'bad');
   }
   nextTimer = setTimeout(next, result.ok ? 450 : settings.explain ? 2800 : 900);
@@ -99,10 +107,10 @@ function onObject(obj) {
 function showEnd() {
   const avg = average(game.times);
   const records = load(RECORD_KEY) ?? {};
-  let best = records[game.total] ?? null;
+  let best = records[recordKey(game)] ?? null;
   const isNew = countsForRecord(game) && (best === null || avg < best);
   if (isNew) {
-    best = records[game.total] = avg;
+    best = records[recordKey(game)] = avg;
     save(RECORD_KEY, records);
     game.record = true; // blijft "nieuw record" na herladen
     persist();
@@ -143,6 +151,7 @@ window.addEventListener('pagehide', persist);
 $('objects').replaceChildren(...OBJECTS.map((o, i) => {
   const b = document.createElement('button');
   b.className = 'object';
+  b.dataset.obj = i;
   b.setAttribute('aria-label', describe({ obj: i, color: i }));
   // pointerdown reageert sneller dan click; click met detail 0 is het toetsenbord.
   b.onpointerdown = () => onObject(i);
@@ -175,6 +184,13 @@ $('optExplain').onchange = (e) => {
   settings.explain = e.target.checked;
   save(SETTINGS_KEY, settings);
 };
+for (const [id, name] of [['optShuffle', 'shuffleButtons'], ['optVary', 'varyCard']]) {
+  $(id).checked = settings[name];
+  $(id).onchange = (e) => {
+    settings[name] = e.target.checked;
+    save(SETTINGS_KEY, settings);
+  };
+}
 $('optLength').value = settings.length;
 $('optLength').onchange = (e) => {
   settings.length = Number(e.target.value);
@@ -183,7 +199,7 @@ $('optLength').onchange = (e) => {
 
 $('version').textContent = `Versie ${self.APP_VERSION}`;
 
-const drawObjects = () => [...$('objects').children].forEach((b, i) => (b.innerHTML = objectSVG(i)));
+const drawObjects = () => OBJECTS.forEach((_, i) => (button(i).innerHTML = objectSVG(i)));
 
 // Wacht kort op eigen plaatjes, zodat de eerste kaart niet verspringt.
 Promise.race([loadImages(), new Promise((done) => setTimeout(done, 3000))]).then(() => {

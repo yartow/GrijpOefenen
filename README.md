@@ -40,6 +40,7 @@ Er zijn vijf voorwerpen: rood hart, groen blad, blauwe vis, gele ster en paarse 
 - Staat een voorwerp in zijn eigen kleur? Tik dat voorwerp aan.
 - Zo niet: tik het voorwerp aan waarvan vorm én kleur niet op de kaart staan.
 
+Moeilijker of makkelijker: **Knoppen husselen** en **Kaart variëren** (⚙︎).
 Met **❚❚** pauzeer je: de tijd stopt en de kaart is verborgen. Ga je uit de app, dan pauzeert hij vanzelf.
 Je krijgt één poging per kaart. De gemiddelde tijd telt alleen goede antwoorden.
 Een record telt alleen bij hooguit 10% fouten. Rondelengte en uitleg stel je in via ⚙︎.

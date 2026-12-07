@@ -1,4 +1,4 @@
-import { OBJECTS, describe } from './game.js';
+import { OBJECTS, BOARD, describe } from './game.js';
 
 // Paden in een vlak van 100 x 100.
 const SHAPES = [
@@ -36,6 +36,13 @@ export const objectSVG = (obj, color = obj) =>
 
 export function cardSVG(card) {
   const [a, b] = card.items;
+  if (card.layout) {
+    const parts = card.items.map((it, i) => {
+      const { x, y, s, r } = card.layout[i];
+      return `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s}) translate(-50 -50)">${path(it.obj, it.color)}</g>`;
+    });
+    return `<svg viewBox="-3 -3 ${BOARD.width + 6} ${BOARD.height + 6}" aria-hidden="true">${parts.join('')}</svg>`;
+  }
   return `<svg viewBox="-3 -3 196 216" aria-hidden="true">
     <g transform="translate(0 0)">${path(a.obj, a.color)}</g>
     <g transform="translate(90 110)">${path(b.obj, b.color)}</g>

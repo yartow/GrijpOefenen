@@ -65,12 +65,41 @@ export function explain(card) {
   return `Niets klopt. Alleen <b>${right.name}</b> (${right.color}) ontbreekt in vorm én kleur.`;
 }
 
-export function newGame(length = 20, rng = Math.random) {
+// Vlak waarop voorwerpen vrij liggen (zie cards.js).
+export const BOARD = { width: 200, height: 300 };
+
+// Zijde van het vierkant dat een geschaald en gedraaid voorwerp inneemt.
+export const extent = ({ s, r }) => {
+  const a = (Math.abs(r) * Math.PI) / 180;
+  return 100 * s * (Math.cos(a) + Math.sin(a));
+};
+
+const overlaps = (p, q) => {
+  const gap = (extent(p) + extent(q)) / 2;
+  return Math.abs(p.x - q.x) < gap && Math.abs(p.y - q.y) < gap;
+};
+
+// Willekeurige grootte, draaiing en plek (x, y = middelpunt) voor twee voorwerpen, zonder overlap.
+export function randomLayout(rng = Math.random) {
+  const between = (min, max) => min + rng() * (max - min);
+  const place = ({ s, r }) => {
+    const half = extent({ s, r }) / 2;
+    return { s, r, x: between(half, BOARD.width - half), y: between(half, BOARD.height - half) };
+  };
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const pair = [0, 1].map(() => place({ s: between(0.6, 1.02), r: between(-35, 35) }));
+    if (!overlaps(...pair)) return pair;
+  }
+  // Vangnet: boven en onder past altijd.
+  return shuffle([75, 225], rng).map((y) => ({ s: 0.8, r: 0, x: 100, y }));
+}
+
+export function newGame(length = 20, rng = Math.random, { shuffleButtons = false, varyCard = false } = {}) {
   // Ook de volgorde op de kaart is willekeurig.
   const deck = shuffle(createDeck(), rng)
     .slice(0, length)
-    .map((card) => ({ items: shuffle(card.items, rng) }));
-  return { deck, total: deck.length, good: 0, errors: 0, times: [], cardMs: 0 };
+    .map((card) => ({ items: shuffle(card.items, rng), ...(varyCard && { layout: randomLayout(rng) }) }));
+  return { deck, total: deck.length, good: 0, errors: 0, times: [], cardMs: 0, shuffleButtons, varyCard };
 }
 
 // Een poging per kaart: goed of fout, daarna is de kaart weg.
@@ -92,6 +121,10 @@ export function guess(state, obj, ms) {
 export const isGameOver = (state) => state.deck.length === 0;
 
 export const average = (times) => (times.length ? times.reduce((a, b) => a + b, 0) / times.length : null);
+
+// Elke moeilijkheid heeft een eigen record.
+export const recordKey = ({ total, shuffleButtons, varyCard }) =>
+  `${total}${shuffleButtons ? '-husselen' : ''}${varyCard ? '-varieren' : ''}`;
 
 // Alleen rondes met hooguit 10% fouten tellen voor het record, anders loont gokken.
 export const countsForRecord = (state) => isGameOver(state) && state.good > 0 && state.errors <= state.total / 10;

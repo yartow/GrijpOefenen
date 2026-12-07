@@ -1,0 +1,63 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { OBJECTS, createDeck, answer, explain, isValid, newGame, guess, isGameOver, average, countsForRecord } from '../game.js';
+
+const [HART, BLAD, VIS, STER, MAAN] = OBJECTS.map((_, i) => i);
+const card = (a, ca, b, cb) => ({ items: [{ obj: a, color: ca }, { obj: b, color: cb }] });
+const seeded = (seed = 1) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const id = (c) => c.items.map((i) => `${i.obj}${i.color}`).sort().join();
+
+test('deck heeft 120 unieke kaarten, 60 per type', () => {
+  const deck = createDeck();
+  assert.equal(new Set(deck.map(id)).size, 120);
+  assert.equal(deck.filter((c) => c.items.some((i) => i.obj === i.color)).length, 60);
+});
+
+test('elke kaart heeft precies een antwoord volgens de regels', () => {
+  for (const c of createDeck()) {
+    const exact = OBJECTS.map((_, i) => i).filter((o) => c.items.some((it) => it.obj === o && it.color === o));
+    const missing = OBJECTS.map((_, i) => i).filter((o) => c.items.every((it) => it.obj !== o && it.color !== o));
+    const options = exact.length ? exact : missing;
+    assert.deepEqual(options, [answer(c)]);
+  }
+});
+
+test('een voorwerp in de eigen kleur is het antwoord', () => {
+  assert.equal(answer(card(VIS, VIS, STER, HART)), VIS);
+  assert.match(explain(card(VIS, VIS, STER, HART)), /De blauwe vis.*<b>vis<\/b>/);
+});
+
+test('anders het voorwerp dat in vorm en kleur ontbreekt', () => {
+  const c = card(HART, VIS, BLAD, STER);
+  assert.equal(answer(c), MAAN);
+  assert.match(explain(c), /<b>maan<\/b>/);
+});
+
+test('dubbelzinnige kaarten zijn ongeldig', () => {
+  assert.ok(!isValid(card(HART, HART, BLAD, BLAD))); // twee antwoorden
+  assert.ok(!isValid(card(HART, BLAD, BLAD, VIS)));  // twee voorwerpen ontbreken
+  assert.ok(!isValid(card(HART, VIS, BLAD, VIS)));   // een kleur
+});
+
+test('newGame: lengte en vaste seed', () => {
+  assert.equal(newGame(20, seeded()).deck.length, 20);
+  assert.equal(newGame(120, seeded()).total, 120);
+  assert.deepEqual(newGame(20, seeded(7)), newGame(20, seeded(7)));
+});
+
+test('guess telt goed en fout, alleen goede tijden', () => {
+  let s = newGame(2, seeded());
+  s = guess(s, answer(s.deck[0]), 800).state;
+  const wrong = guess(s, (answer(s.deck[0]) + 1) % 5, 100);
+  assert.ok(!wrong.ok);
+  assert.deepEqual([wrong.state.good, wrong.state.errors, wrong.state.times], [1, 1, [800]]);
+  assert.ok(isGameOver(wrong.state));
+});
+
+test('record alleen bij hooguit 10% fouten', () => {
+  const done = (good, errors) => ({ deck: [], total: good + errors, good, errors });
+  assert.ok(countsForRecord(done(18, 2)));
+  assert.ok(!countsForRecord(done(17, 3)));
+  assert.equal(average([]), null);
+  assert.equal(average([1, 3]), 2);
+});

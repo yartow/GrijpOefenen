@@ -1,0 +1,97 @@
+// Pure spellogica: geen DOM, geen opslag.
+// Een kaart is { items: [{ obj, color }, { obj, color }] }.
+// obj en color zijn indexen in OBJECTS: voorwerp i heeft van zichzelf kleur i.
+
+export const OBJECTS = [
+  { name: 'hart', article: 'het', color: 'rood', adj: 'rode', hex: '#e5383b' },
+  { name: 'blad', article: 'het', color: 'groen', adj: 'groene', hex: '#12995a' },
+  { name: 'vis', article: 'de', color: 'blauw', adj: 'blauwe', hex: '#2563eb' },
+  { name: 'ster', article: 'de', color: 'geel', adj: 'gele', hex: '#eab308' },
+  { name: 'maan', article: 'de', color: 'paars', adj: 'paarse', hex: '#7e22ce' },
+];
+
+const ALL = OBJECTS.map((_, i) => i);
+
+export function shuffle(items, rng = Math.random) {
+  const a = items.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// De voorwerpen die in hun eigen kleur op de kaart staan.
+const exact = (card) => card.items.filter((it) => it.obj === it.color);
+
+// De voorwerpen waarvan vorm noch kleur op de kaart staat.
+const absent = (card) => ALL.filter((i) => !card.items.some((it) => it.obj === i || it.color === i));
+
+// Geldig: twee voorwerpen, twee kleuren, en precies een eenduidig antwoord.
+export function isValid(card) {
+  const [a, b] = card.items;
+  if (a.obj === b.obj || a.color === b.color) return false;
+  const n = exact(card).length;
+  if (n === 0) return absent(card).length === 1;
+  // Bij een juiste kleur mag het andere voorwerp die kleur niet "claimen".
+  return n === 1;
+}
+
+// Alle geldige kaarten, elk paar een keer.
+export function createDeck() {
+  const deck = [];
+  for (const a of ALL)
+    for (const b of ALL.slice(a + 1))
+      for (const ca of ALL)
+        for (const cb of ALL) {
+          const card = { items: [{ obj: a, color: ca }, { obj: b, color: cb }] };
+          if (isValid(card)) deck.push(card);
+        }
+  return deck;
+}
+
+export const answer = (card) => exact(card)[0]?.obj ?? absent(card)[0];
+
+// Bijvoorbeeld "het blauwe hart" of "de rode vis".
+export const describe = ({ obj, color }) => `${OBJECTS[obj].article} ${OBJECTS[color].adj} ${OBJECTS[obj].name}`;
+
+export function explain(card) {
+  const hit = exact(card)[0];
+  if (hit) {
+    const text = describe(hit);
+    return `${text[0].toUpperCase()}${text.slice(1)} heeft de eigen kleur: pak <b>${OBJECTS[hit.obj].name}</b>.`;
+  }
+  const right = OBJECTS[answer(card)];
+  return `Niets klopt. Alleen <b>${right.name}</b> (${right.color}) ontbreekt in vorm én kleur.`;
+}
+
+export function newGame(length = 20, rng = Math.random) {
+  // Ook de volgorde op de kaart is willekeurig.
+  const deck = shuffle(createDeck(), rng)
+    .slice(0, length)
+    .map((card) => ({ items: shuffle(card.items, rng) }));
+  return { deck, total: deck.length, good: 0, errors: 0, times: [], cardMs: 0 };
+}
+
+// Een poging per kaart: goed of fout, daarna is de kaart weg.
+export function guess(state, obj, ms) {
+  const ok = obj === answer(state.deck[0]);
+  return {
+    ok,
+    state: {
+      ...state,
+      deck: state.deck.slice(1),
+      good: state.good + (ok ? 1 : 0),
+      errors: state.errors + (ok ? 0 : 1),
+      times: ok ? [...state.times, ms] : state.times,
+      cardMs: 0,
+    },
+  };
+}
+
+export const isGameOver = (state) => state.deck.length === 0;
+
+export const average = (times) => (times.length ? times.reduce((a, b) => a + b, 0) / times.length : null);
+
+// Alleen rondes met hooguit 10% fouten tellen voor het record, anders loont gokken.
+export const countsForRecord = (state) => isGameOver(state) && state.good > 0 && state.errors <= state.total / 10;

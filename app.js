@@ -1,0 +1,176 @@
+import { OBJECTS, newGame, guess, answer, explain, describe, isGameOver, average, countsForRecord } from './game.js';
+import { objectSVG, cardSVG, cardLabel } from './cards.js';
+
+const STATE_KEY = 'grijp.state.v1';
+const SETTINGS_KEY = 'grijp.settings.v1';
+const RECORD_KEY = 'grijp.records.v1';
+const $ = (id) => document.getElementById(id);
+
+const load = (key) => {
+  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+};
+const save = (key, value) => {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* privémodus */ }
+};
+
+const settings = { length: 20, explain: true, ...load(SETTINGS_KEY) };
+
+const fresh = () => newGame(settings.length);
+const valid = (s) => s && Array.isArray(s.deck) && Array.isArray(s.times) && Number.isFinite(s.cardMs);
+
+let game = load(STATE_KEY);
+if (!valid(game)) game = fresh();
+
+let busy = false;       // tijdens de feedback na een tik
+let lastTick = performance.now();
+let toastTimer;
+let nextTimer;
+
+const persist = () => save(STATE_KEY, game);
+const buzz = (pattern) => navigator.vibrate?.(pattern);
+const seconds = (ms) => (ms === null ? '–' : `${(ms / 1000).toFixed(2).replace('.', ',')} s`);
+
+function toast(html, kind = '') {
+  const el = $('toast');
+  el.innerHTML = html;
+  el.className = `visible ${kind}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (el.className = ''), kind === 'bad' ? 3000 : 1000);
+}
+
+// De reactietijd loopt alleen als de kaart echt te zien is.
+function tick() {
+  const now = performance.now();
+  if (!busy && !document.hidden && !document.querySelector('dialog[open]') && !isGameOver(game))
+    game.cardMs += now - lastTick;
+  lastTick = now;
+}
+
+function renderStats() {
+  $('sDeck').textContent = game.deck.length;
+  $('sGood').textContent = game.good;
+  $('sErrors').textContent = game.errors;
+  $('sTime').textContent = seconds(average(game.times));
+}
+
+function render() {
+  const card = game.deck[0];
+  const el = $('card');
+  el.className = 'card enter';
+  el.innerHTML = card ? cardSVG(card) : '';
+  el.setAttribute('aria-label', card ? cardLabel(card) : 'Geen kaarten meer');
+  for (const b of $('objects').children) b.className = 'object';
+  renderStats();
+}
+
+function next() {
+  clearTimeout(nextTimer);
+  busy = false;
+  lastTick = performance.now();
+  render();
+  if (isGameOver(game)) showEnd();
+}
+
+function onObject(obj) {
+  if (busy || isGameOver(game)) return;
+  tick();
+  const card = game.deck[0];
+  const ms = game.cardMs;
+  const result = guess(game, obj, ms);
+  game = result.state;
+  persist();
+  busy = true;
+  renderStats();
+
+  const buttons = $('objects').children;
+  buttons[answer(card)].classList.add('good');
+  $('card').className = `card ${result.ok ? 'good' : 'bad'}`;
+  if (result.ok) {
+    buzz(20);
+    toast(`Goed! ${seconds(ms)}`, 'good');
+  } else {
+    buzz(120);
+    buttons[obj].classList.add('bad');
+    toast(settings.explain ? `<strong>Fout</strong><br>${explain(card)}` : '<strong>Fout</strong>', 'bad');
+  }
+  nextTimer = setTimeout(next, result.ok ? 450 : settings.explain ? 2800 : 900);
+}
+
+function showEnd() {
+  const avg = average(game.times);
+  const records = load(RECORD_KEY) ?? {};
+  let best = records[game.total] ?? null;
+  const isNew = countsForRecord(game) && (best === null || avg < best);
+  if (isNew) {
+    best = records[game.total] = avg;
+    save(RECORD_KEY, records);
+    game.record = true; // blijft "nieuw record" na herladen
+    persist();
+  }
+  const rows = [
+    ['Goed', `${game.good} van ${game.total}`],
+    ['Fouten', game.errors],
+    ['Gemiddelde tijd', seconds(avg)],
+    ['Snelste', seconds(game.times.length ? Math.min(...game.times) : null)],
+    [`Record (${game.total} kaarten)`, seconds(best)],
+  ];
+  $('endTitle').textContent = game.record ? 'Nieuw record 🎉' : 'Ronde klaar';
+  $('summary').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  $('recordNote').hidden = countsForRecord(game);
+  if (!$('end').open) $('end').showModal();
+}
+
+function restart() {
+  game = fresh();
+  persist();
+  $('toast').className = '';
+  for (const d of document.querySelectorAll('dialog[open]')) d.close();
+  next();
+}
+
+setInterval(tick, 100);
+
+document.addEventListener('visibilitychange', () => {
+  lastTick = performance.now();
+  if (document.hidden) persist();
+});
+window.addEventListener('pagehide', persist);
+
+$('objects').replaceChildren(...OBJECTS.map((o, i) => {
+  const b = document.createElement('button');
+  b.className = 'object';
+  b.setAttribute('aria-label', describe({ obj: i, color: i }));
+  b.innerHTML = objectSVG(i);
+  // pointerdown reageert sneller dan click; click met detail 0 is het toetsenbord.
+  b.onpointerdown = () => onObject(i);
+  b.onclick = (e) => { if (e.detail === 0) onObject(i); };
+  return b;
+}));
+
+$('openSettings').onclick = () => { tick(); persist(); $('settings').showModal(); };
+$('closeSettings').onclick = () => $('settings').close();
+$('reset').onclick = () => $('confirm').showModal();
+$('confirmNo').onclick = () => $('confirm').close();
+$('confirmYes').onclick = restart;
+$('again').onclick = restart;
+$('end').addEventListener('cancel', (e) => e.preventDefault());
+
+$('optExplain').checked = settings.explain;
+$('optExplain').onchange = (e) => {
+  settings.explain = e.target.checked;
+  save(SETTINGS_KEY, settings);
+};
+$('optLength').value = settings.length;
+$('optLength').onchange = (e) => {
+  settings.length = Number(e.target.value);
+  save(SETTINGS_KEY, settings);
+};
+
+$('version').textContent = `Versie ${self.APP_VERSION}`;
+next();
+
+if (new URLSearchParams(location.search).has('debug')) {
+  window.__game = { get state() { return game; }, answer: () => answer(game.deck[0]), refresh: next };
+}
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });

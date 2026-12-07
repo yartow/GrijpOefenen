@@ -34,6 +34,8 @@ Zet `voorwerp-kleur.png` (512 × 512, transparant) in `img/`, bijvoorbeeld `img/
 Alle namen, eisen en de uploadstappen staan in [img/README.md](img/README.md).
 
 ## Spelregels in de app
+Uitgebreider, met voorbeelden: [SPELREGELS.md](SPELREGELS.md).
+
 Er zijn vijf voorwerpen: rood hart, groen blad, blauwe vis, gele ster en paarse maan. Elke kaart toont er twee.
 - Staat een voorwerp in zijn eigen kleur? Tik dat voorwerp aan.
 - Zo niet: tik het voorwerp aan waarvan vorm én kleur niet op de kaart staan.

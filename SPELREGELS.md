@@ -1,0 +1,44 @@
+# Spelregels Grijp!
+
+## Doel
+Kies bij elke kaart zo snel mogelijk het juiste voorwerp.
+
+## De vijf voorwerpen
+| voorwerp | eigen kleur |
+|---|---|
+| hart | rood |
+| blad | groen |
+| vis | blauw |
+| ster | geel |
+| maan | paars |
+
+Op elke kaart staan twee voorwerpen in twee verschillende kleuren.
+
+## Welk voorwerp kies je?
+**1. Staat een voorwerp in zijn eigen kleur? Kies dat voorwerp.**
+
+Voorbeeld: een *blauwe vis* en een *rode ster* → **vis**, want de vis is van zichzelf blauw.
+
+**2. Klopt er niets? Kies het voorwerp dat helemaal ontbreekt:** het voorwerp zelf staat niet op de kaart én zijn kleur ook niet.
+
+Voorbeeld: een *blauw hart* en een *geel blad*.
+
+| voorwerp | valt af omdat |
+|---|---|
+| hart | het staat op de kaart |
+| blad | het staat op de kaart |
+| vis | zijn kleur (blauw) staat op de kaart |
+| ster | haar kleur (geel) staat op de kaart |
+| **maan** | **niets: dit is het antwoord** |
+
+Er is altijd precies één goed antwoord.
+
+## Verloop van een ronde
+- Een ronde heeft 20, 40 of 120 kaarten (instellen via ⚙︎).
+- Je krijgt één poging per kaart.
+- De gemiddelde tijd telt alleen de goede antwoorden.
+- Een record telt alleen bij hooguit 10% fouten.
+- Met **❚❚** pauzeer je.
+
+## Tip
+Kijk eerst of er iets in de eigen kleur staat. Zo niet, streep dan in gedachten de twee vormen en de twee kleuren weg.

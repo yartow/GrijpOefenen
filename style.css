@@ -24,6 +24,34 @@ header { display: flex; gap: 5px; }
 .icon { width: 44px; flex: none; border-radius: 14px; background: var(--surface); font-size: 22px; }
 #pause { font-size: 15px; }
 
+.versus, #app.duel .solo { display: none; }
+#app.duel .versus { display: block; }
+#app.duel header { order: 1; }
+#opponent {
+  transform: rotate(180deg); display: flex; justify-content: center; align-items: baseline; gap: 10px;
+  background: var(--surface); border-radius: 14px; padding: 6px;
+}
+#opponent b { font-size: 24px; font-variant-numeric: tabular-nums; }
+
+dialog#court[open] {
+  width: 100%; max-width: 560px; height: 100%; height: 100dvh; max-height: none; margin: auto; padding: 0;
+  gap: 0; border-radius: 0; background: var(--bg);
+}
+.side {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  padding: max(16px, env(safe-area-inset-bottom)) 16px; background: var(--surface); text-align: center;
+}
+#side2 { transform: rotate(180deg); }
+.side:disabled { cursor: default; color: var(--text); }
+.side:disabled:active { filter: none; }
+.side strong { font-size: 24px; }
+.side > b { font-size: 56px; line-height: 1; font-variant-numeric: tabular-nums; }
+.side .ok { color: var(--good); font-size: 22px; font-weight: 700; }
+.side .no { color: var(--bad); font-size: 22px; font-weight: 700; }
+.side small { color: var(--muted); font-size: 15px; }
+.net { border-block: 3px dashed var(--muted); min-height: 14px; outline: none; }
+#courtEnd { display: flex; gap: 8px; padding: 8px 12px; }
+
 #board { flex: 1; min-height: 0; display: flex; justify-content: center; }
 .card {
   width: 100%; max-width: 420px; min-height: 0; padding: 22px; border-radius: 22px; background: var(--card);

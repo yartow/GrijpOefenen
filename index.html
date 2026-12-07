@@ -12,11 +12,13 @@
 </head>
 <body>
   <div id="app">
+    <div id="opponent" hidden><span>Player 2</span><b id="sTheirs">0</b><span>punten</span></div>
     <header>
       <div class="stat"><b id="sDeck">0</b><span>kaarten</span></div>
-      <div class="stat"><b id="sGood">0</b><span>goed</span></div>
-      <div class="stat"><b id="sErrors">0</b><span>fouten</span></div>
-      <div class="stat"><b id="sTime">–</b><span>gem.</span></div>
+      <div class="stat solo"><b id="sGood">0</b><span>goed</span></div>
+      <div class="stat solo"><b id="sErrors">0</b><span>fouten</span></div>
+      <div class="stat solo"><b id="sTime">–</b><span>gem.</span></div>
+      <div class="stat versus"><b id="sMine">0</b><span>player 1</span></div>
       <button id="pause" class="icon" aria-label="Pauzeer">❚❚</button>
       <button id="openSettings" class="icon" aria-label="Instellingen">⚙︎</button>
     </header>
@@ -28,6 +30,12 @@
 
   <dialog id="settings" class="sheet">
     <h2>Instellingen</h2>
+    <label class="row"><span>Spelers<small>Geldt vanaf het volgende spel</small></span>
+      <select id="optPlayers">
+        <option value="1">1 speler</option>
+        <option value="2">2 spelers</option>
+      </select>
+    </label>
     <label class="row"><span>Rondelengte<small>Geldt vanaf het volgende spel</small></span>
       <select id="optLength">
         <option value="20">20 kaarten</option>
@@ -41,6 +49,17 @@
     <button id="reset" class="danger">Nieuw spel</button>
     <button id="closeSettings" class="ghost">Sluiten</button>
     <p id="version"></p>
+  </dialog>
+
+  <dialog id="court" aria-label="Wie gaf het antwoord?">
+    <button id="side2" class="side"></button>
+    <div class="net" tabindex="-1" autofocus>
+      <div id="courtEnd" hidden>
+        <button id="courtNew" class="primary">Nieuw spel</button>
+        <button id="courtSettings" class="ghost">Instellingen</button>
+      </div>
+    </div>
+    <button id="side1" class="side"></button>
   </dialog>
 
   <dialog id="paused">

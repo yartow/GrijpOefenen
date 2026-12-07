@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { imagePath } from '../cards.js';
-import { OBJECTS, createDeck, answer, explain, isValid, newGame, guess, isGameOver, average, countsForRecord, recordKey, randomLayout, extent, BOARD } from '../game.js';
+import { OBJECTS, createDeck, answer, explain, isValid, newGame, guess, isGameOver, average, countsForRecord, recordKey, randomLayout, extent, BOARD, duelAnswer, claim, winner } from '../game.js';
 
 const [HART, BLAD, VIS, STER, MAAN] = OBJECTS.map((_, i) => i);
 const card = (a, ca, b, cb) => ({ items: [{ obj: a, color: ca }, { obj: b, color: cb }] });
@@ -94,4 +94,18 @@ test('layout alleen bij Kaart variëren, vast per seed, eigen record', () => {
   assert.deepEqual(newGame(5, seeded(4), hard), newGame(5, seeded(4), hard));
   assert.equal(recordKey(newGame(20, seeded())), '20'); // oude records blijven geldig
   assert.notEqual(recordKey(newGame(20, seeded(), hard)), '20');
+});
+
+test('twee spelers: goed is +1, fout is -1 voor wie zijn kant aantikt', () => {
+  let s = newGame(2, seeded(), { players: 2 });
+  s = duelAnswer(s, answer(s.deck[0])).state;
+  assert.equal(s.deck.length, 1);
+  s = claim(s, 1);
+  assert.deepEqual(s.scores, [0, 1]);
+  assert.deepEqual(claim(s, 1).scores, [0, 1]); // dubbel tikken telt niet
+  s = claim(duelAnswer(s, (answer(s.deck[0]) + 1) % 5).state, 0);
+  assert.deepEqual(s.scores, [-1, 1]);
+  assert.ok(isGameOver(s) && !s.pending);
+  assert.equal(winner(s.scores), 1);
+  assert.equal(winner([2, 2]), null);
 });

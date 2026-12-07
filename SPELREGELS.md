@@ -40,6 +40,17 @@ Er is altijd precies één goed antwoord.
 - Een record telt alleen bij hooguit 10% fouten.
 - Met **❚❚** pauzeer je.
 
+## Met twee spelers
+Kies via ⚙︎ **Spelers: 2** en start een nieuw spel. Leg de telefoon tussen jullie in: Player 1 aan de onderkant,
+Player 2 aan de overkant. Player 2 ziet zijn punten ondersteboven op het scherm staan, dus voor hem rechtop.
+
+1. Een van beiden tikt een voorwerp aan.
+2. Het scherm verdeelt zich als een tennisveld en toont of het goed was.
+3. Wie het antwoord gaf, tikt op zijn eigen kant: goed is **+1**, fout is **−1**.
+
+De punten kunnen onder nul komen. Na de laatste kaart wint wie de meeste punten heeft.
+Tijden en records zijn er alleen bij 1 speler.
+
 ## Moeilijkheid
 Via ⚙︎, beide standaard aan en geldig vanaf het volgende spel:
 - **Knoppen husselen:** bij elke kaart staan de voorwerpen in een andere volgorde.

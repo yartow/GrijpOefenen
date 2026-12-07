@@ -94,12 +94,12 @@ export function randomLayout(rng = Math.random) {
   return shuffle([75, 225], rng).map((y) => ({ s: 0.8, r: 0, x: 100, y }));
 }
 
-export function newGame(length = 20, rng = Math.random, { shuffleButtons = false, varyCard = false } = {}) {
+export function newGame(length = 20, rng = Math.random, { shuffleButtons = false, varyCard = false, players = 1 } = {}) {
   // Ook de volgorde op de kaart is willekeurig.
   const deck = shuffle(createDeck(), rng)
     .slice(0, length)
     .map((card) => ({ items: shuffle(card.items, rng), ...(varyCard && { layout: randomLayout(rng) }) }));
-  return { deck, total: deck.length, good: 0, errors: 0, times: [], cardMs: 0, shuffleButtons, varyCard };
+  return { deck, total: deck.length, good: 0, errors: 0, times: [], cardMs: 0, shuffleButtons, varyCard, players, scores: [0, 0], pending: null };
 }
 
 // Een poging per kaart: goed of fout, daarna is de kaart weg.
@@ -128,3 +128,20 @@ export const recordKey = ({ total, shuffleButtons, varyCard }) =>
 
 // Alleen rondes met hooguit 10% fouten tellen voor het record, anders loont gokken.
 export const countsForRecord = (state) => isGameOver(state) && state.good > 0 && state.errors <= state.total / 10;
+
+// Twee spelers: eerst het antwoord, daarna tikt degene die het gaf zijn eigen kant aan.
+export function duelAnswer(state, obj) {
+  const card = state.deck[0];
+  const { ok, state: next } = guess(state, obj, 0);
+  return { ok, state: { ...next, pending: { ok, card } } };
+}
+
+// player is 0 of 1. Goed: een punt erbij, fout: een punt eraf.
+export function claim(state, player) {
+  if (!state.pending) return state;
+  const scores = state.scores.map((n, i) => (i === player ? n + (state.pending.ok ? 1 : -1) : n));
+  return { ...state, scores, pending: null };
+}
+
+// 0 of 1, of null bij gelijkspel.
+export const winner = ([a, b]) => (a === b ? null : a > b ? 0 : 1);

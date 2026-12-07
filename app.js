@@ -1,4 +1,4 @@
-import { OBJECTS, newGame, guess, answer, explain, describe, isGameOver, average, countsForRecord, recordKey, shuffle } from './game.js';
+import { OBJECTS, newGame, guess, answer, explain, describe, isGameOver, average, countsForRecord, recordKey, shuffle, duelAnswer, claim, winner } from './game.js';
 import { objectSVG, cardSVG, cardLabel, loadImages } from './cards.js';
 
 const STATE_KEY = 'grijp.state.v1';
@@ -13,7 +13,7 @@ const save = (key, value) => {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* privémodus */ }
 };
 
-const settings = { length: 20, explain: true, shuffleButtons: true, varyCard: true, ...load(SETTINGS_KEY) };
+const settings = { length: 20, explain: true, shuffleButtons: true, varyCard: true, players: 1, ...load(SETTINGS_KEY) };
 
 const fresh = () => newGame(settings.length, Math.random, settings);
 const valid = (s) => s && typeof s.varyCard === 'boolean' && Array.isArray(s.deck) && Array.isArray(s.times) && Number.isFinite(s.cardMs);
@@ -25,7 +25,9 @@ let busy = true;        // tijdens het laden en de feedback na een tik
 let lastTick = performance.now();
 let toastTimer;
 let nextTimer;
+let courtReady = 0;     // voorkomt dat de antwoordtik meteen een kant kiest
 
+const duel = () => game.players === 2;
 const persist = () => save(STATE_KEY, game);
 const buzz = (pattern) => navigator.vibrate?.(pattern);
 const seconds = (ms) => (ms === null ? '–' : `${(ms / 1000).toFixed(2).replace('.', ',')} s`);
@@ -51,6 +53,12 @@ function renderStats() {
   $('sGood').textContent = game.good;
   $('sErrors').textContent = game.errors;
   $('sTime').textContent = seconds(average(game.times));
+  $('app').classList.toggle('duel', duel());
+  $('opponent').hidden = !duel();
+  if (duel()) {
+    $('sMine').textContent = game.scores[0];
+    $('sTheirs').textContent = game.scores[1];
+  }
 }
 
 function render() {
@@ -77,11 +85,13 @@ function next() {
   lastTick = performance.now();
   arrangeButtons();
   render();
-  if (isGameOver(game)) showEnd();
+  if (duel() && game.pending) showCourt();
+  else if (isGameOver(game)) showEnd();
 }
 
 function onObject(obj) {
   if (busy || isGameOver(game)) return;
+  if (duel()) return onDuelObject(obj);
   tick();
   const card = game.deck[0];
   const ms = game.cardMs;
@@ -104,7 +114,54 @@ function onObject(obj) {
   nextTimer = setTimeout(next, result.ok ? 450 : settings.explain ? 2800 : 900);
 }
 
+function onDuelObject(obj) {
+  const card = game.deck[0];
+  const result = duelAnswer(game, obj);
+  game = result.state;
+  persist();
+  busy = true;
+  button(answer(card)).classList.add('good');
+  if (!result.ok) button(obj).classList.add('bad');
+  $('card').className = `card ${result.ok ? 'good' : 'bad'}`;
+  buzz(result.ok ? 20 : 120);
+  nextTimer = setTimeout(showCourt, 600);
+}
+
+// Het scherm als tennisveld: player 2 boven (180 graden gedraaid), player 1 onder.
+function fillCourt(content) {
+  [0, 1].forEach((player) => {
+    const side = $(`side${player + 1}`);
+    side.innerHTML = `<strong>Player ${player + 1}</strong><b>${game.scores[player]}</b>${content(player)}`;
+    side.disabled = !game.pending;
+  });
+  $('courtEnd').hidden = Boolean(game.pending);
+  $('paused').close();
+  if (!$('court').open) $('court').showModal();
+}
+
+function showCourt() {
+  const { ok, card } = game.pending;
+  const right = OBJECTS[answer(card)].name;
+  const why = !ok && settings.explain ? explain(card) : `Het was <b>${right}</b>.`;
+  courtReady = performance.now() + 400;
+  fillCourt(() => `<span class="${ok ? 'ok' : 'no'}">${ok ? 'Goed!' : 'Fout'}</span><span>${why}</span>
+    <small>Antwoordde jij? Tik hier: ${ok ? '+1' : '−1'}</small>`);
+}
+
+function onSide(player) {
+  if (!game.pending || performance.now() < courtReady) return;
+  game = claim(game, player);
+  persist();
+  buzz(20);
+  $('court').close();
+  next();
+}
+
 function showEnd() {
+  if (duel()) {
+    const best = winner(game.scores);
+    return fillCourt((player) => `<span>${best === null ? 'Gelijkspel' : best === player ? 'Gewonnen 🎉' : 'Verloren'}</span>`);
+  }
   const avg = average(game.times);
   const records = load(RECORD_KEY) ?? {};
   let best = records[recordKey(game)] ?? null;
@@ -178,6 +235,17 @@ $('confirmNo').onclick = () => $('confirm').close();
 $('confirmYes').onclick = restart;
 $('again').onclick = restart;
 $('end').addEventListener('cancel', (e) => e.preventDefault());
+
+$('side1').onclick = () => onSide(0);
+$('side2').onclick = () => onSide(1);
+$('court').addEventListener('cancel', (e) => e.preventDefault());
+$('courtNew').onclick = restart;
+$('courtSettings').onclick = () => $('settings').showModal();
+$('optPlayers').value = settings.players;
+$('optPlayers').onchange = (e) => {
+  settings.players = Number(e.target.value);
+  save(SETTINGS_KEY, settings);
+};
 
 $('optExplain').checked = settings.explain;
 $('optExplain').onchange = (e) => {

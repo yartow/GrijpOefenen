@@ -13,6 +13,9 @@ De app heeft HTTPS nodig voor installeren en offline gebruik, bijvoorbeeld via G
 1. Zet deze map in een GitHub-repository.
 2. Repository → Settings → Pages → Deploy from a branch → `main` / root.
 
+Na een wijziging: verhoog het nummer in `version.js`. Open de app daarna twee keer en sluit hem tussendoor
+helemaal af (wegvegen uit de recente apps); alleen wegwisselen is niet genoeg.
+
 ### Android
 Open de Pages-URL in Chrome → menu ⋮ → **App installeren**.
 
@@ -26,8 +29,6 @@ Safari toont geen installatieknop; je voegt de app zelf toe:
 
 Open de app de eerste keer met internet, daarna werkt hij ook offline. Trillen werkt niet op de iPhone.
 De app op het beginscherm kan een eigen opslag hebben, los van Safari.
-
-Na een wijziging: verhoog het nummer in `version.js` en open de app twee keer.
 
 ## Eigen plaatjes
 Zet `voorwerp-kleur.png` (512 × 512, transparant) in `img/`, bijvoorbeeld `img/hart-rood.png`.

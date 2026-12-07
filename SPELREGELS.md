@@ -33,20 +33,34 @@ Voorbeeld: een *blauw hart* en een *geel blad*.
 
 Er is altijd precies één goed antwoord.
 
-## Verloop van een ronde
-- Een ronde heeft 20, 40 of 120 kaarten (instellen via ⚙︎).
-- Je krijgt één poging per kaart.
-- De gemiddelde tijd telt alleen de goede antwoorden.
-- Een record telt alleen bij hooguit 10% fouten.
-- Met **❚❚** pauzeer je.
-
 ## Trainen (1 speler)
-Tik op **▶ Start**. De training loopt tot de laatste kaart of tot je op **■ Stop** tikt.
+1. Tik op **▶ Start**.
+2. Tik bij elke kaart een voorwerp aan. Je krijgt één poging per kaart.
+3. De training stopt na de laatste kaart (20, 40 of 120) of als je op **■ Stop** tikt.
 
 - **Reactietijd** is in milliseconden en telt alleen bij goede antwoorden.
 - **Trainingstijd** is de tijd tussen Start en Stop, inclusief de korte feedback na elk antwoord.
   Pauze, instellingen en een andere app tellen niet mee.
+- Met **❚❚** pauzeer je: de tijd stopt en de kaart is verborgen. Ga je uit de app, dan pauzeert hij vanzelf.
 - Elke training met minstens één antwoord komt in **Resultaten**, ook als je eerder stopt.
+- Een **record** (beste gemiddelde) telt alleen bij een volledige ronde met hooguit 10% fouten.
+  Elke rondelengte en moeilijkheid heeft een eigen record.
+
+## Moeilijkheid
+Via ⚙︎, beide standaard aan en geldig vanaf het volgende spel:
+- **Knoppen husselen:** bij elke kaart staan de voorwerpen in een andere volgorde.
+- **Kaart variëren:** de voorwerpen op de kaart krijgen een andere plek, grootte en draaiing.
+
+## Met twee spelers
+Kies via ⚙︎ **Spelers: 2** en start een nieuw spel. Leg de telefoon tussen jullie in: Player 1 aan de onderkant,
+Player 2 aan de overkant. Player 2 ziet zijn punten ondersteboven op het scherm staan, dus voor hem rechtop.
+
+1. Een van beiden tikt een voorwerp aan.
+2. Het scherm verdeelt zich als een tennisveld en toont of het goed was.
+3. Wie het antwoord gaf, tikt op zijn eigen kant: goed is **+1**, fout is **−1**.
+
+De punten kunnen onder nul komen. Na de laatste kaart wint wie de meeste punten heeft.
+Er is geen Start of Stop; tijden, records en resultaten zijn er alleen bij 1 speler.
 
 ## Resultaten analyseren
 **Resultaten → Exporteer CSV** geeft een bestand met `;` als scheidingsteken, met per training:
@@ -65,24 +79,6 @@ Voor een regressie neem je `training_totaal_s` als x en `gemiddelde_ms` als y. I
 Vergelijk alleen trainingen met dezelfde moeilijkheid en let ook op het aantal fouten.
 
 De resultaten staan alleen op dit toestel. Exporteer af en toe als reservekopie.
-
-## Met twee spelers
-Kies via ⚙︎ **Spelers: 2** en start een nieuw spel. Leg de telefoon tussen jullie in: Player 1 aan de onderkant,
-Player 2 aan de overkant. Player 2 ziet zijn punten ondersteboven op het scherm staan, dus voor hem rechtop.
-
-1. Een van beiden tikt een voorwerp aan.
-2. Het scherm verdeelt zich als een tennisveld en toont of het goed was.
-3. Wie het antwoord gaf, tikt op zijn eigen kant: goed is **+1**, fout is **−1**.
-
-De punten kunnen onder nul komen. Na de laatste kaart wint wie de meeste punten heeft.
-Tijden en records zijn er alleen bij 1 speler.
-
-## Moeilijkheid
-Via ⚙︎, beide standaard aan en geldig vanaf het volgende spel:
-- **Knoppen husselen:** bij elke kaart staan de voorwerpen in een andere volgorde.
-- **Kaart variëren:** de voorwerpen op de kaart krijgen een andere plek, grootte en draaiing.
-
-Elke combinatie heeft een eigen record.
 
 ## Tip
 Kijk eerst of er iets in de eigen kleur staat. Zo niet, streep dan in gedachten de twee vormen en de twee kleuren weg.

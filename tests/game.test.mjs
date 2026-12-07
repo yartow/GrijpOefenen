@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { imagePath } from '../cards.js';
+import { session, totalSeconds, toCSV } from '../stats.js';
 import { OBJECTS, createDeck, answer, explain, isValid, newGame, guess, isGameOver, average, countsForRecord, recordKey, randomLayout, extent, BOARD, duelAnswer, claim, winner } from '../game.js';
 
 const [HART, BLAD, VIS, STER, MAAN] = OBJECTS.map((_, i) => i);
@@ -108,4 +109,21 @@ test('twee spelers: goed is +1, fout is -1 voor wie zijn kant aantikt', () => {
   assert.ok(isGameOver(s) && !s.pending);
   assert.equal(winner(s.scores), 1);
   assert.equal(winner([2, 2]), null);
+});
+
+test('sessie en CSV: milliseconden, trainingsseconden en cumulatief totaal', () => {
+  const game = { good: 2, errors: 1, times: [800, 1001], trainingMs: 12400, shuffleButtons: true, varyCard: false };
+  const date = new Date(2026, 11, 7, 9, 5);
+  const s = session(game, date);
+  assert.deepEqual([s.cards, s.avgMs, s.trainingS], [3, 901, 12]);
+  assert.equal(session({ ...game, good: 0, errors: 0 }), null);
+  assert.equal(totalSeconds([s, s]), 24);
+  const lines = toCSV([s, s]).trim().split('\r\n');
+  assert.equal(lines.length, 3);
+  assert.equal(lines[2], '2;2026-12-07 09:05;3;2;1;901;12;24;1;0');
+});
+
+test('de service worker cachet elk script', () => {
+  const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  for (const file of ['app.js', 'game.js', 'cards.js', 'stats.js']) assert.ok(sw.includes(`'${file}'`), file);
 });

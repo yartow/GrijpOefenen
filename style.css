@@ -24,7 +24,18 @@ header { display: flex; gap: 5px; }
 .icon { width: 44px; flex: none; border-radius: 14px; background: var(--surface); font-size: 22px; }
 #pause { font-size: 15px; }
 
-.versus, #app.duel .solo { display: none; }
+#ready { width: 100%; max-width: 420px; display: flex; flex-direction: column; justify-content: center; gap: 14px; text-align: center; }
+#ready .primary { min-height: 96px; font-size: 28px; }
+#trained { color: var(--muted); }
+#stop { align-self: center; width: 160px; flex: none; min-height: 44px; }
+.scroll { max-height: 45vh; overflow-y: auto; touch-action: pan-y; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 5px 4px; text-align: right; border-bottom: 1px solid var(--line); }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--muted); font-size: 12px; font-weight: 600; }
+button:disabled { opacity: .5; }
+.side:disabled { opacity: 1; }
+.versus, #app.duel .solo, #app.duel #stop { display: none; }
 #app.duel .versus { display: block; }
 #app.duel header { order: 1; }
 #opponent {

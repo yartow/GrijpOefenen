@@ -40,6 +40,32 @@ Er is altijd precies één goed antwoord.
 - Een record telt alleen bij hooguit 10% fouten.
 - Met **❚❚** pauzeer je.
 
+## Trainen (1 speler)
+Tik op **▶ Start**. De training loopt tot de laatste kaart of tot je op **■ Stop** tikt.
+
+- **Reactietijd** is in milliseconden en telt alleen bij goede antwoorden.
+- **Trainingstijd** is de tijd tussen Start en Stop, inclusief de korte feedback na elk antwoord.
+  Pauze, instellingen en een andere app tellen niet mee.
+- Elke training met minstens één antwoord komt in **Resultaten**, ook als je eerder stopt.
+
+## Resultaten analyseren
+**Resultaten → Exporteer CSV** geeft een bestand met `;` als scheidingsteken, met per training:
+
+| kolom | betekenis |
+|---|---|
+| sessie, datum | volgnummer en moment van opslaan (einde training) |
+| kaarten, goed, fouten | aantallen |
+| gemiddelde_ms | gemiddelde reactietijd van de goede antwoorden |
+| training_s | duur van deze training in seconden |
+| training_totaal_s | opgeteld t/m deze training |
+| knoppen_husselen, kaart_varieren | 1 = aan, 0 = uit |
+
+Voor een regressie neem je `training_totaal_s` als x en `gemiddelde_ms` als y. In Excel geeft
+`=RICHTING(y;x)*3600` de verandering in ms per 3600 seconden training.
+Vergelijk alleen trainingen met dezelfde moeilijkheid en let ook op het aantal fouten.
+
+De resultaten staan alleen op dit toestel. Exporteer af en toe als reservekopie.
+
 ## Met twee spelers
 Kies via ⚙︎ **Spelers: 2** en start een nieuw spel. Leg de telefoon tussen jullie in: Player 1 aan de onderkant,
 Player 2 aan de overkant. Player 2 ziet zijn punten ondersteboven op het scherm staan, dus voor hem rechtop.

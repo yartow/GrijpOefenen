@@ -99,7 +99,7 @@ export function newGame(length = 20, rng = Math.random, { shuffleButtons = false
   const deck = shuffle(createDeck(), rng)
     .slice(0, length)
     .map((card) => ({ items: shuffle(card.items, rng), ...(varyCard && { layout: randomLayout(rng) }) }));
-  return { deck, total: deck.length, good: 0, errors: 0, times: [], cardMs: 0, shuffleButtons, varyCard, players, scores: [0, 0], pending: null };
+  return { deck, total: deck.length, good: 0, errors: 0, times: [], cardMs: 0, shuffleButtons, varyCard, players, scores: [0, 0], pending: null, status: 'ready', trainingMs: 0 };
 }
 
 // Een poging per kaart: goed of fout, daarna is de kaart weg.

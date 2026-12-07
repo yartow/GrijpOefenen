@@ -1,9 +1,11 @@
 import { OBJECTS, newGame, guess, answer, explain, describe, isGameOver, average, countsForRecord, recordKey, shuffle, duelAnswer, claim, winner } from './game.js';
 import { objectSVG, cardSVG, cardLabel, loadImages } from './cards.js';
+import { session, totalSeconds, toCSV } from './stats.js';
 
 const STATE_KEY = 'grijp.state.v1';
 const SETTINGS_KEY = 'grijp.settings.v1';
 const RECORD_KEY = 'grijp.records.v1';
+const HISTORY_KEY = 'grijp.history.v1';
 const $ = (id) => document.getElementById(id);
 
 const load = (key) => {
@@ -16,7 +18,7 @@ const save = (key, value) => {
 const settings = { length: 20, explain: true, shuffleButtons: true, varyCard: true, players: 1, ...load(SETTINGS_KEY) };
 
 const fresh = () => newGame(settings.length, Math.random, settings);
-const valid = (s) => s && typeof s.varyCard === 'boolean' && Array.isArray(s.deck) && Array.isArray(s.times) && Number.isFinite(s.cardMs);
+const valid = (s) => s && typeof s.status === 'string' && Array.isArray(s.deck) && Array.isArray(s.times) && Number.isFinite(s.cardMs);
 
 let game = load(STATE_KEY);
 if (!valid(game)) game = fresh();
@@ -29,8 +31,11 @@ let courtReady = 0;     // voorkomt dat de antwoordtik meteen een kant kiest
 
 const duel = () => game.players === 2;
 const persist = () => save(STATE_KEY, game);
+const running = () => !duel() && game.status === 'running';
+const history = () => load(HISTORY_KEY) ?? [];
 const buzz = (pattern) => navigator.vibrate?.(pattern);
-const seconds = (ms) => (ms === null ? '–' : `${(ms / 1000).toFixed(2).replace('.', ',')} s`);
+const millis = (ms) => (ms === null ? '–' : `${Math.round(ms)} ms`);
+const duration = (s) => (s < 60 ? `${s} s` : `${s} s (${Math.floor(s / 60)} min)`);
 
 function toast(html, kind = '') {
   const el = $('toast');
@@ -40,11 +45,14 @@ function toast(html, kind = '') {
   toastTimer = setTimeout(() => (el.className = ''), kind === 'bad' ? 3000 : 1000);
 }
 
-// De reactietijd loopt alleen als de kaart echt te zien is.
+// Trainingstijd loopt tussen Start en Stop, de reactietijd alleen als de kaart te zien is.
+// Pauze, een open venster of een andere app tellen niet mee.
 function tick() {
   const now = performance.now();
-  if (!busy && !document.hidden && !document.querySelector('dialog[open]') && !isGameOver(game))
-    game.cardMs += now - lastTick;
+  if (running() && !document.hidden && !document.querySelector('dialog[open]')) {
+    game.trainingMs += now - lastTick;
+    if (!busy && !isGameOver(game)) game.cardMs += now - lastTick;
+  }
   lastTick = now;
 }
 
@@ -52,7 +60,8 @@ function renderStats() {
   $('sDeck').textContent = game.deck.length;
   $('sGood').textContent = game.good;
   $('sErrors').textContent = game.errors;
-  $('sTime').textContent = seconds(average(game.times));
+  const avg = average(game.times);
+  $('sTime').textContent = avg === null ? '–' : Math.round(avg);
   $('app').classList.toggle('duel', duel());
   $('opponent').hidden = !duel();
   if (duel()) {
@@ -68,6 +77,11 @@ function render() {
   el.innerHTML = card ? cardSVG(card) : '';
   el.setAttribute('aria-label', card ? cardLabel(card) : 'Geen kaarten meer');
   for (const b of $('objects').children) b.className = 'object';
+  const ready = !duel() && game.status === 'ready';
+  el.hidden = ready;
+  $('ready').hidden = !ready;
+  if (ready) $('trained').textContent = `Totaal getraind: ${duration(totalSeconds(history()))}`;
+  $('stop').style.visibility = running() ? 'visible' : 'hidden';
   renderStats();
 }
 
@@ -86,12 +100,37 @@ function next() {
   arrangeButtons();
   render();
   if (duel() && game.pending) showCourt();
-  else if (isGameOver(game)) showEnd();
+  else if (!duel() && game.status === 'done') showEnd();
+  else if (isGameOver(game)) finish();
+}
+
+function start() {
+  game.status = 'running';
+  persist();
+  next();
+}
+
+// Sluit de sessie af (Stop of laatste kaart) en bewaart hem in de geschiedenis.
+function endSession() {
+  if (!running()) return;
+  tick();
+  clearTimeout(nextTimer);
+  game.status = 'done';
+  const entry = session(game);
+  if (entry) save(HISTORY_KEY, [...history(), entry]);
+  persist();
+}
+
+function finish() {
+  endSession();
+  render();
+  showEnd();
 }
 
 function onObject(obj) {
   if (busy || isGameOver(game)) return;
   if (duel()) return onDuelObject(obj);
+  if (!running()) return;
   tick();
   const card = game.deck[0];
   const ms = game.cardMs;
@@ -105,7 +144,7 @@ function onObject(obj) {
   $('card').className = `card ${result.ok ? 'good' : 'bad'}`;
   if (result.ok) {
     buzz(20);
-    toast(`Goed! ${seconds(ms)}`, 'good');
+    toast(`Goed! ${millis(ms)}`, 'good');
   } else {
     buzz(120);
     button(obj).classList.add('bad');
@@ -173,20 +212,49 @@ function showEnd() {
     persist();
   }
   const rows = [
-    ['Goed', `${game.good} van ${game.total}`],
+    ['Goed', `${game.good} van ${game.good + game.errors}`],
     ['Fouten', game.errors],
-    ['Gemiddelde tijd', seconds(avg)],
-    ['Snelste', seconds(game.times.length ? Math.min(...game.times) : null)],
-    [`Record (${game.total} kaarten)`, seconds(best)],
+    ['Gemiddelde reactietijd', millis(avg)],
+    ['Snelste', millis(game.times.length ? Math.min(...game.times) : null)],
+    [`Record (${game.total} kaarten)`, millis(best)],
+    ['Deze training', duration(Math.round(game.trainingMs / 1000))],
+    ['Totaal getraind', duration(totalSeconds(history()))],
   ];
-  $('endTitle').textContent = game.record ? 'Nieuw record 🎉' : 'Ronde klaar';
+  $('endTitle').textContent = game.record ? 'Nieuw record 🎉' : isGameOver(game) ? 'Ronde klaar' : 'Gestopt';
   $('summary').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
   $('recordNote').hidden = countsForRecord(game);
+  $('recordNote').textContent = isGameOver(game)
+    ? 'Meer dan 10% fout: deze ronde telt niet voor het record.'
+    : 'Voortijdig gestopt: telt niet voor het record, wel voor je resultaten.';
   $('paused').close();
   if (!$('end').open) $('end').showModal();
 }
 
+function showResults() {
+  const list = history();
+  $('resultsTotal').textContent = `Totaal getraind: ${duration(totalSeconds(list))} in ${list.length} sessies`;
+  const cell = (v) => `<td>${v}</td>`;
+  $('resultsRows').innerHTML = list.slice().reverse().map((s) => `<tr>${[
+    new Date(s.date).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }),
+    s.avgMs ?? '–', `${s.good}/${s.cards}`, s.trainingS,
+  ].map(cell).join('')}</tr>`).join('');
+  $('export').disabled = !list.length;
+  $('results').showModal();
+}
+
+// Delen (telefoon) of downloaden (computer).
+async function exportCSV() {
+  const file = new File([toCSV(history())], 'grijp-resultaten.csv', { type: 'text/csv' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { return await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: file.name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
 function restart() {
+  endSession(); // een lopende training gaat niet verloren
   game = fresh();
   persist();
   $('toast').className = '';
@@ -218,7 +286,7 @@ $('objects').replaceChildren(...OBJECTS.map((o, i) => {
 
 // Tijdens de pauze staat de tijd stil (open venster) en is de kaart verborgen (CSS).
 function pause() {
-  if (isGameOver(game) || document.querySelector('dialog[open]')) return;
+  if ((!duel() && !running()) || isGameOver(game) || document.querySelector('dialog[open]')) return;
   tick();
   persist();
   $('toast').className = '';
@@ -227,6 +295,13 @@ function pause() {
 $('pause').onclick = pause;
 $('resume').onclick = () => $('paused').close();
 $('paused').addEventListener('close', () => (lastTick = performance.now()));
+
+$('start').onclick = start;
+$('stop').onclick = () => { if (running()) finish(); };
+$('showResults').onclick = showResults;
+$('endResults').onclick = showResults;
+$('closeResults').onclick = () => $('results').close();
+$('export').onclick = exportCSV;
 
 $('openSettings').onclick = () => { tick(); persist(); $('settings').showModal(); };
 $('closeSettings').onclick = () => $('settings').close();
@@ -273,6 +348,7 @@ const drawObjects = () => OBJECTS.forEach((_, i) => (button(i).innerHTML = objec
 Promise.race([loadImages(), new Promise((done) => setTimeout(done, 3000))]).then(() => {
   drawObjects();
   next();
+  if (running()) pause(); // na herladen niet meteen doortellen
 });
 
 if (new URLSearchParams(location.search).has('debug')) {

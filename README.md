@@ -41,6 +41,7 @@ Er zijn vijf voorwerpen: rood hart, groen blad, blauwe vis, gele ster en paarse 
 - Staat een voorwerp in zijn eigen kleur? Tik dat voorwerp aan.
 - Zo niet: tik het voorwerp aan waarvan vorm én kleur niet op de kaart staan.
 
+**▶ Start / ■ Stop** voor een training; **Resultaten** toont je voortgang en exporteert CSV.
 **Twee spelers:** ⚙︎ → Spelers: 2. Zie [SPELREGELS.md](SPELREGELS.md).
 Moeilijker of makkelijker: **Knoppen husselen** en **Kaart variëren** (⚙︎).
 Met **❚❚** pauzeer je: de tijd stopt en de kaart is verborgen. Ga je uit de app, dan pauzeert hij vanzelf.

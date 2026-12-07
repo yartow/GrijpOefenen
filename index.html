@@ -17,13 +17,21 @@
       <div class="stat"><b id="sDeck">0</b><span>kaarten</span></div>
       <div class="stat solo"><b id="sGood">0</b><span>goed</span></div>
       <div class="stat solo"><b id="sErrors">0</b><span>fouten</span></div>
-      <div class="stat solo"><b id="sTime">–</b><span>gem.</span></div>
+      <div class="stat solo"><b id="sTime">–</b><span>gem. ms</span></div>
       <div class="stat versus"><b id="sMine">0</b><span>player 1</span></div>
       <button id="pause" class="icon" aria-label="Pauzeer">❚❚</button>
       <button id="openSettings" class="icon" aria-label="Instellingen">⚙︎</button>
     </header>
-    <main id="board"><div id="card" class="card" role="img" aria-live="polite"></div></main>
+    <main id="board">
+      <div id="card" class="card" role="img" aria-live="polite"></div>
+      <div id="ready" hidden>
+        <button id="start" class="primary">▶ Start</button>
+        <p id="trained"></p>
+        <button id="showResults" class="ghost">Resultaten</button>
+      </div>
+    </main>
     <footer id="objects" aria-label="Voorwerpen"></footer>
+    <button id="stop" class="ghost">■ Stop</button>
   </div>
 
   <div id="toast" role="status" aria-live="polite"></div>
@@ -80,6 +88,20 @@
     <dl id="summary"></dl>
     <p id="recordNote" hidden>Meer dan 10% fout: deze ronde telt niet voor het record.</p>
     <button id="again" class="primary">Nieuw spel</button>
+    <button id="endResults" class="ghost">Resultaten</button>
+  </dialog>
+
+  <dialog id="results">
+    <h2>Resultaten</h2>
+    <p id="resultsTotal"></p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>datum</th><th>gem. ms</th><th>goed</th><th>sec.</th></tr></thead>
+        <tbody id="resultsRows"></tbody>
+      </table>
+    </div>
+    <button id="export" class="primary">Exporteer CSV</button>
+    <button id="closeResults" class="ghost">Sluiten</button>
   </dialog>
 
   <script src="version.js"></script>

@@ -2,7 +2,7 @@
 importScripts('version.js');
 const VERSION = `grijp-${self.APP_VERSION}`;
 const ASSETS = [
-  './', 'index.html', 'style.css', 'app.js', 'game.js', 'cards.js', 'version.js', 'manifest.webmanifest',
+  './', 'index.html', 'style.css', 'app.js', 'game.js', 'cards.js', 'stats.js', 'version.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png',
 ];
 // Eigen plaatjes (zie img/README.md). Ze mogen ontbreken.

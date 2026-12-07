@@ -117,6 +117,7 @@ function showEnd() {
   $('endTitle').textContent = game.record ? 'Nieuw record 🎉' : 'Ronde klaar';
   $('summary').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
   $('recordNote').hidden = countsForRecord(game);
+  $('paused').close();
   if (!$('end').open) $('end').showModal();
 }
 
@@ -132,7 +133,10 @@ setInterval(tick, 100);
 
 document.addEventListener('visibilitychange', () => {
   lastTick = performance.now();
-  if (document.hidden) persist();
+  if (document.hidden) {
+    pause(); // anders loopt de tijd meteen weer bij terugkomst
+    persist();
+  }
 });
 window.addEventListener('pagehide', persist);
 
@@ -145,6 +149,18 @@ $('objects').replaceChildren(...OBJECTS.map((o, i) => {
   b.onclick = (e) => { if (e.detail === 0) onObject(i); };
   return b;
 }));
+
+// Tijdens de pauze staat de tijd stil (open venster) en is de kaart verborgen (CSS).
+function pause() {
+  if (isGameOver(game) || document.querySelector('dialog[open]')) return;
+  tick();
+  persist();
+  $('toast').className = '';
+  $('paused').showModal();
+}
+$('pause').onclick = pause;
+$('resume').onclick = () => $('paused').close();
+$('paused').addEventListener('close', () => (lastTick = performance.now()));
 
 $('openSettings').onclick = () => { tick(); persist(); $('settings').showModal(); };
 $('closeSettings').onclick = () => $('settings').close();

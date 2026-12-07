@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { imagePath } from '../cards.js';
 import { OBJECTS, createDeck, answer, explain, isValid, newGame, guess, isGameOver, average, countsForRecord } from '../game.js';
 
 const [HART, BLAD, VIS, STER, MAAN] = OBJECTS.map((_, i) => i);
@@ -60,4 +62,13 @@ test('record alleen bij hooguit 10% fouten', () => {
   assert.ok(!countsForRecord(done(17, 3)));
   assert.equal(average([]), null);
   assert.equal(average([1, 3]), 2);
+});
+
+test('de service worker en img/README kennen dezelfde 25 bestandsnamen', () => {
+  const expected = OBJECTS.flatMap((_, o) => OBJECTS.map((_, c) => imagePath(o, c)));
+  const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  const list = (name) => JSON.parse(sw.match(new RegExp(`const ${name} = (\\[.*?\\]);`))[1].replaceAll("'", '"'));
+  assert.deepEqual(list('NAMES').flatMap((n) => list('COLORS').map((c) => `img/${n}-${c}.png`)), expected);
+  const readme = readFileSync(new URL('../img/README.md', import.meta.url), 'utf8');
+  for (const file of expected) assert.ok(readme.includes(file.slice(4)), file);
 });

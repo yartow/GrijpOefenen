@@ -1,5 +1,5 @@
 import { OBJECTS, newGame, guess, answer, explain, describe, isGameOver, average, countsForRecord } from './game.js';
-import { objectSVG, cardSVG, cardLabel } from './cards.js';
+import { objectSVG, cardSVG, cardLabel, loadImages } from './cards.js';
 
 const STATE_KEY = 'grijp.state.v1';
 const SETTINGS_KEY = 'grijp.settings.v1';
@@ -21,7 +21,7 @@ const valid = (s) => s && Array.isArray(s.deck) && Array.isArray(s.times) && Num
 let game = load(STATE_KEY);
 if (!valid(game)) game = fresh();
 
-let busy = false;       // tijdens de feedback na een tik
+let busy = true;        // tijdens het laden en de feedback na een tik
 let lastTick = performance.now();
 let toastTimer;
 let nextTimer;
@@ -140,7 +140,6 @@ $('objects').replaceChildren(...OBJECTS.map((o, i) => {
   const b = document.createElement('button');
   b.className = 'object';
   b.setAttribute('aria-label', describe({ obj: i, color: i }));
-  b.innerHTML = objectSVG(i);
   // pointerdown reageert sneller dan click; click met detail 0 is het toetsenbord.
   b.onpointerdown = () => onObject(i);
   b.onclick = (e) => { if (e.detail === 0) onObject(i); };
@@ -167,7 +166,14 @@ $('optLength').onchange = (e) => {
 };
 
 $('version').textContent = `Versie ${self.APP_VERSION}`;
-next();
+
+const drawObjects = () => [...$('objects').children].forEach((b, i) => (b.innerHTML = objectSVG(i)));
+
+// Wacht kort op eigen plaatjes, zodat de eerste kaart niet verspringt.
+Promise.race([loadImages(), new Promise((done) => setTimeout(done, 3000))]).then(() => {
+  drawObjects();
+  next();
+});
 
 if (new URLSearchParams(location.search).has('debug')) {
   window.__game = { get state() { return game; }, answer: () => answer(game.deck[0]), refresh: next };

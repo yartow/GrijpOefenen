@@ -14,8 +14,22 @@ const SHAPES = [
   'M62 6 C34 8 12 26 12 51 C12 76 34 95 60 95 C74 95 86 89 93 80 C66 84 44 70 44 49 C44 28 50 14 62 6 Z',
 ];
 
-const path = (obj, color) =>
-  `<path d="${SHAPES[obj]}" fill="${OBJECTS[color].hex}" stroke="#171923" stroke-width="2.5" stroke-linejoin="round"/>`;
+// Eigen plaatjes: img/<voorwerp>-<kleur>.png. Ontbreekt er een, dan blijft de tekening staan.
+export const imagePath = (obj, color) => `img/${OBJECTS[obj].name}-${OBJECTS[color].color}.png`;
+
+const custom = new Map(); // pad -> object-URL, zodat een kaart tonen geen netwerk kost
+
+export const loadImages = () => Promise.all(OBJECTS.flatMap((_, obj) => OBJECTS.map(async (_, color) => {
+  const file = imagePath(obj, color);
+  try {
+    const res = await fetch(file);
+    if (res.ok) custom.set(file, URL.createObjectURL(await res.blob()));
+  } catch { /* offline zonder dit plaatje */ }
+})));
+
+const path = (obj, color) => custom.has(imagePath(obj, color))
+  ? `<image href="${custom.get(imagePath(obj, color))}" width="100" height="100"/>`
+  : `<path d="${SHAPES[obj]}" fill="${OBJECTS[color].hex}" stroke="#171923" stroke-width="2.5" stroke-linejoin="round"/>`;
 
 export const objectSVG = (obj, color = obj) =>
   `<svg viewBox="-3 -3 106 106" aria-hidden="true">${path(obj, color)}</svg>`;
